@@ -1,0 +1,6 @@
+Builds/
+__pycache__/
+**/first-frame.flag
+**/player.log
+**/*.snap
+**/*.raw

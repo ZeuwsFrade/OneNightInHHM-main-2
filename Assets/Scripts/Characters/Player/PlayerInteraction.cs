@@ -24,6 +24,11 @@ public class PlayerInteraction : MonoBehaviour
     private CollectableItem currentCollectable;
     private Inventory inventory;
     private bool endingRun;
+    private KeyCode? promptKey;
+    private string promptAction;
+    private string promptDetail;
+    private string cachedPrompt;
+    private static readonly string BallZonePrompt = $"[{Inventory.DropKey}] Бросить мяч в зону у двери";
 
     public bool IsEndingRun => endingRun;
 
@@ -135,26 +140,27 @@ public class PlayerInteraction : MonoBehaviour
     {
         if (currentDoor == null && currentCollectable == null) return null;
 
-        string action = $"[{interactionKey}]";
         if (currentDoor is KeyLockedDoor { isLocked: true } keyDoor)
         {
             if (HasKey(keyDoor.requiredKeyName))
-                return $"{action} Открыть ключом";
+                return FormatPrompt(interactionKey, "Открыть ключом");
 
-            return keyDoor.requiredKeyName == "Key" ? "Нужен ключ" : $"Нужен ключ: {keyDoor.requiredKeyName}";
+            return keyDoor.requiredKeyName == "Key"
+                ? "Нужен ключ"
+                : FormatPrompt(null, "Нужен ключ:", keyDoor.requiredKeyName ?? "");
         }
 
         if (currentDoor is ItemTriggerDoor { isLocked: true } itemDoor)
         {
             return itemDoor.IsTriggerItemReady
-                ? $"{action} Открыть дверь"
-                : $"[{Inventory.DropKey}] Бросить мяч в зону у двери";
+                ? FormatPrompt(interactionKey, "Открыть дверь")
+                : BallZonePrompt;
         }
 
         if (currentDoor is LockedDoorController { isLocked: true }) return "Дверь заперта";
 
         if (currentDoor != null)
-            return currentDoor.isOpen ? $"{action} Закрыть дверь" : $"{action} Открыть дверь";
+            return FormatPrompt(interactionKey, currentDoor.isOpen ? "Закрыть дверь" : "Открыть дверь");
 
         string itemName = currentCollectable.itemName switch
         {
@@ -162,7 +168,20 @@ public class PlayerInteraction : MonoBehaviour
             "RugbyBall" => "мяч",
             _ => currentCollectable.itemName
         };
-        return $"{action} Подобрать {itemName}";
+        return FormatPrompt(interactionKey, "Подобрать", itemName ?? "");
+    }
+
+    private string FormatPrompt(KeyCode? key, string action, string detail = null)
+    {
+        if (cachedPrompt != null && promptKey == key && promptAction == action && promptDetail == detail)
+            return cachedPrompt;
+
+        promptKey = key;
+        promptAction = action;
+        promptDetail = detail;
+        cachedPrompt = key.HasValue ? $"[{key.Value}] {action}" : action;
+        if (detail != null) cachedPrompt += " " + detail;
+        return cachedPrompt;
     }
 
     private bool HasKey(string keyName)

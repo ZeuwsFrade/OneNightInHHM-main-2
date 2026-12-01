@@ -8,6 +8,7 @@ public class ItemTriggerDoor : LockedDoorController
     public float triggerRadius = 2f;
 
     private GameObject currentTriggerItem;
+    private readonly ReusableOverlapSphere triggerSearch = new ReusableOverlapSphere();
 
     public bool IsTriggerItemReady => FindTriggerItem() != null;
 
@@ -21,13 +22,18 @@ public class ItemTriggerDoor : LockedDoorController
     {
         if (triggerZone == null) return null;
 
-        Collider[] colliders = Physics.OverlapSphere(triggerZone.position, triggerRadius);
-        foreach (Collider collider in colliders)
+        int count = triggerSearch.Query(triggerZone.position, triggerRadius);
+        GameObject item = null;
+        for (int i = 0; i < count; i++)
         {
-            if (collider.CompareTag(requiredTag)) return collider.gameObject;
+            Collider collider = triggerSearch.Hits[i];
+            if (!collider.CompareTag(requiredTag)) continue;
+            item = collider.gameObject;
+            break;
         }
 
-        return null;
+        triggerSearch.Clear(count);
+        return item;
     }
 
     protected override void OnUnlocked()

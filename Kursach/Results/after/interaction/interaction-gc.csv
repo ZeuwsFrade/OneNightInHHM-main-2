@@ -1,0 +1,4 @@
+case,iterations,allocation_events,allocation_bytes,behavior_ok
+positive_control,16,16,66048,True
+ordinary_door_prompt,10000,0,0,True
+ball_trigger_33_colliders,10000,0,0,True

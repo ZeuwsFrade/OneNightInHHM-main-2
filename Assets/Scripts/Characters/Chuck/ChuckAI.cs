@@ -39,6 +39,7 @@ public class ChuckAI : MonoBehaviour
 
     private NavMeshAgent agent;
     private NavMeshPath searchPath;
+    private readonly ReusableOverlapSphere doorSearch = new ReusableOverlapSphere();
     private Collider playerCollider;
     private State state;
     private float detection;
@@ -251,14 +252,15 @@ public class ChuckAI : MonoBehaviour
 
     private void CheckForDoors()
     {
-        Collider[] doorsInRange = Physics.OverlapSphere(transform.position, doorDetectionRange, doorLayer);
+        int doorCount = doorSearch.Query(transform.position, doorDetectionRange, doorLayer);
         DoorController closestDoor = null;
         float closestDistance = float.MaxValue;
         Vector3 travelDirection = agent.desiredVelocity;
         if (travelDirection.sqrMagnitude < 0.01f) travelDirection = transform.forward;
 
-        foreach (Collider doorCollider in doorsInRange)
+        for (int i = 0; i < doorCount; i++)
         {
+            Collider doorCollider = doorSearch.Hits[i];
             DoorController door = doorCollider.GetComponentInParent<DoorController>();
             if (door == null || door.isOpen || door is LockedDoorController { isLocked: true }) continue;
 
@@ -271,6 +273,7 @@ public class ChuckAI : MonoBehaviour
                 closestDoor = door;
             }
         }
+        doorSearch.Clear(doorCount);
 
         if (closestDoor != null) closestDoor.OpenDoor();
     }

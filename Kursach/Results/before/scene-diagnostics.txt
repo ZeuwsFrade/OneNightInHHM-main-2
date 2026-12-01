@@ -1,0 +1,2 @@
+chuck_on_navmesh=True
+audio=HHM Ambien, load_type=DecompressOnLoad, playing=True
