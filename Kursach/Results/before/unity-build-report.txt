@@ -1,3 +1,0 @@
-Result=Succeeded
-Bytes=137528732
-BuildTime=00:00:16.5276879

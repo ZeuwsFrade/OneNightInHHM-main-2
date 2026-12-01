@@ -1,4 +1,0 @@
-loaded=True
-first_frame_index=134
-last_frame_index=2133
-main_thread_frames_sampled=125

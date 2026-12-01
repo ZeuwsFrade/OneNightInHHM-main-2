@@ -1,2 +1,0 @@
-chuck_on_navmesh=True
-audio=HHM Ambien, load_type=Streaming, playing=True
