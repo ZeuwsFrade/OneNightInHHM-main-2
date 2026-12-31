@@ -386,7 +386,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   restartButton: {fileID: 1687698681}
   menuButton: {fileID: 645331245}
-  ResSceneName: SampleScene
+  ResSceneName: OneSunPlaza
   MenuSceneName: MainMenu
 --- !u!1 &645331242
 GameObject:

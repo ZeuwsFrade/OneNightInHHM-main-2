@@ -8,12 +8,32 @@ public class TorchController : MonoBehaviour
     [SerializeField, Min(0f)] private float smoothSpeed = 24f;
 
     private Light torch;
+    public bool ExternalControl { get; set; }
+    public bool Lit => torch && torch.enabled;
+    private float normalIntensity;
+    private float flashEnd;
+    private bool restoreLight;
+
+    public void Pulse()
+    {
+        restoreLight = Lit;
+        SetTorchEnabled(true);
+        torch.intensity = Mathf.Max(normalIntensity * 6f, 35f);
+        flashEnd = Time.time + 0.16f;
+    }
+
+    public void CancelPulse()
+    {
+        flashEnd = 0;
+        torch.intensity = normalIntensity;
+        SetTorchEnabled(false);
+    }
 
     void Awake()
     {
         torch = GetComponent<Light>();
         if (torch == null) torch = GetComponentInChildren<Light>();
-        if (torch != null) torch.enabled = false;
+        if (torch != null) { normalIntensity = torch.intensity; torch.enabled = false; }
     }
 
     void Start()
@@ -23,7 +43,12 @@ public class TorchController : MonoBehaviour
 
     void Update()
     {
-        if (Time.timeScale > 0f && torch != null && Input.GetKeyDown(KeyCode.F))
+        if (flashEnd > 0 && Time.time >= flashEnd)
+        {
+            CancelPulse();
+            SetTorchEnabled(restoreLight);
+        }
+        if (!ExternalControl && Time.timeScale > 0f && torch != null && Input.GetKeyDown(KeyCode.F))
             SetTorchEnabled(!torch.enabled);
     }
 

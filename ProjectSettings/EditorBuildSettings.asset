@@ -17,6 +17,9 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/Menues/VictoryMenu.unity
     guid: 1a8c9088ef51481d930cd3e8d1d32d5c
+  - enabled: 1
+    path: Assets/OneSunPlaza/OneSunPlaza.unity
+    guid: 85a7958c81a985b4fb2bec3666a94035
   m_configObjects:
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
   m_UseUCBPForAssetBundles: 0

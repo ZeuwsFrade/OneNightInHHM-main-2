@@ -123,6 +123,9 @@ public class FirstPersonController : MonoBehaviour
 
     // Internal Variables
     private bool isCrouched = false;
+    public bool IsCrouched => isCrouched;
+    public bool IsSprinting => isSprinting;
+    public bool InspectingPockets { get; set; }
     private Vector3 originalScale;
 
     #endregion
@@ -349,7 +352,7 @@ public class FirstPersonController : MonoBehaviour
         #region Jump
 
         // Gets input and calls jump method
-        if(enableJump && Input.GetKeyDown(jumpKey) && isGrounded)
+        if(!InspectingPockets && enableJump && Input.GetKeyDown(jumpKey) && isGrounded)
         {
             Jump();
         }
@@ -409,6 +412,13 @@ public class FirstPersonController : MonoBehaviour
     {
         #region Movement
 
+        if (InspectingPockets)
+        {
+            rb.linearVelocity = Vector3.up * rb.linearVelocity.y;
+            if (wasWalking && footstepAudioSource != null) footstepAudioSource.Stop();
+            wasWalking = isWalking = isSprinting = false;
+            return;
+        }
         if (playerCanMove)
         {
             // Calculate how fast we should be moving

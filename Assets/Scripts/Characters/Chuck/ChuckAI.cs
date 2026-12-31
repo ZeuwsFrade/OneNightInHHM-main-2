@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.AI;
 
 [RequireComponent(typeof(NavMeshAgent))]
-public class ChuckAI : MonoBehaviour
+public partial class ChuckAI : MonoBehaviour
 {
     private enum State { Patrol, Alert, Pursuit }
 
@@ -58,7 +58,7 @@ public class ChuckAI : MonoBehaviour
     private void Start()
     {
         agent = GetComponent<NavMeshAgent>();
-        agent.speed = patrolSpeed;
+        agent.speed = PatrolSpeed;
         searchPath = new NavMeshPath();
         playerCollider = playerTransform != null ? playerTransform.GetComponent<Collider>() : null;
 
@@ -76,6 +76,8 @@ public class ChuckAI : MonoBehaviour
     {
         if (Time.timeScale == 0f || playerTransform == null || !agent.isOnNavMesh) return;
 
+        if (IsStunned) return;
+        if (plaza) agent.isStopped = state == State.Alert;
         bool canSeePlayer = IsPlayerInSight();
         if (canSeePlayer)
             lastKnownPlayerPosition = playerTransform.position;
@@ -83,11 +85,11 @@ public class ChuckAI : MonoBehaviour
         switch (state)
         {
             case State.Patrol:
-                float detectionRate = canSeePlayer ? 1f / detectionTime : -1f / detectionFadeTime;
+                float detectionRate = canSeePlayer ? 1f / (plaza ? Profile.detection : detectionTime) : -1f / detectionFadeTime;
                 detection = Mathf.Clamp01(detection + detectionRate * Time.deltaTime);
                 if (detection >= 1f)
                     BeginAlert();
-                else
+                else if (!Investigate())
                     Patrol();
                 break;
             case State.Alert:
@@ -98,6 +100,7 @@ public class ChuckAI : MonoBehaviour
                 break;
         }
 
+        if (plaza && state != State.Alert) ApproachDoor();
         sawPlayerLastFrame = canSeePlayer;
     }
 
@@ -129,6 +132,7 @@ public class ChuckAI : MonoBehaviour
 
     private void BeginAlert()
     {
+        investigating = false;
         state = State.Alert;
         alertRemaining = alertDuration;
         previousUpdateRotation = agent.updateRotation;
@@ -154,9 +158,9 @@ public class ChuckAI : MonoBehaviour
         state = State.Pursuit;
         agent.updateRotation = previousUpdateRotation;
         agent.isStopped = false;
-        agent.speed = chaseSpeed;
+        agent.speed = plaza ? Profile.speed : chaseSpeed;
         agent.ResetPath();
-        chaseRemaining = chaseTimeAfterLostSight;
+        chaseRemaining = plaza ? Profile.search : chaseTimeAfterLostSight;
         nextPathUpdate = 0f;
         if (!canSeePlayer)
             SetSearchDestination(lastKnownPlayerPosition);
@@ -166,7 +170,7 @@ public class ChuckAI : MonoBehaviour
     {
         if (canSeePlayer)
         {
-            chaseRemaining = chaseTimeAfterLostSight;
+            chaseRemaining = plaza ? Profile.search : chaseTimeAfterLostSight;
             if (!sawPlayerLastFrame || Time.time >= nextPathUpdate)
             {
                 agent.SetDestination(lastKnownPlayerPosition);
@@ -197,14 +201,14 @@ public class ChuckAI : MonoBehaviour
             }
         }
 
-        CheckForDoors();
+        if (!plaza) CheckForDoors();
     }
 
     private void ResumePatrol()
     {
         state = State.Patrol;
         detection = 0f;
-        agent.speed = patrolSpeed;
+        agent.speed = PatrolSpeed;
         agent.ResetPath();
         patrolDestinationSet = false;
         waitCounter = 0f;

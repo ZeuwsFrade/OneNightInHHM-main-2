@@ -1783,7 +1783,7 @@ MonoBehaviour:
   playButton: {fileID: 1211983869}
   optionsButton: {fileID: 1331464896}
   exitButton: {fileID: 699471504}
-  gameSceneName: SampleScene
+  gameSceneName: OneSunPlaza
   optionsPopup: {fileID: 0}
   closeOptionsWithESC: 1
 --- !u!1660057539 &9223372036854775807

@@ -11,6 +11,14 @@ public sealed class ChuckFootsteps : MonoBehaviour
     [SerializeField, Range(0f, 1f)] private float closedDoorVolume = 0.35f;
     [SerializeField, Range(10f, 22000f)] private float closedDoorCutoff = 650f;
 
+    [Header("Floor occlusion (optional)")]
+    [SerializeField] private Collider[] slabs;
+    [SerializeField, Min(0f)] private float floorHeight = 4f;
+    [SerializeField, Range(0f, 1f)] private float slabTransmission = 0.06f;
+    [SerializeField, Range(10f, 22000f)] private float slabCutoff = 420f;
+    private bool behindSlab;
+    private bool beyondAdjacentFloor;
+
     private readonly RaycastHit[] doorHits = new RaycastHit[16];
     private AudioSource source;
     private AudioLowPassFilter lowPass;
@@ -45,12 +53,24 @@ public sealed class ChuckFootsteps : MonoBehaviour
         if (listener != null && Time.time >= nextOcclusionCheck)
         {
             muffled = HasClosedDoorBetween(transform.position, listener.position);
+            if (slabs != null && slabs.Length > 0 && floorHeight > 0f)
+            {
+                float feet = chuck.transform.position.y - agent.baseOffset;
+                float height = Mathf.Abs(feet - chuck.playerTransform.position.y);
+                beyondAdjacentFloor = height > 1.5f * floorHeight;
+                behindSlab = !beyondAdjacentFloor && height > floorHeight * 0.5f &&
+                             CrossesSlab(transform.position, listener.position);
+            }
             nextOcclusionCheck = Time.time + 0.1f;
         }
 
         float smoothing = 1f - Mathf.Exp(-14f * Time.deltaTime);
-        source.volume = Mathf.Lerp(source.volume, openVolume * (muffled ? closedDoorVolume : 1f), smoothing);
-        lowPass.cutoffFrequency = Mathf.Lerp(lowPass.cutoffFrequency, muffled ? closedDoorCutoff : 22000f, smoothing);
+        float gain = muffled ? closedDoorVolume : 1f;
+        if (behindSlab) gain *= slabTransmission;
+        source.volume = beyondAdjacentFloor ? 0f : Mathf.Lerp(source.volume, openVolume * gain, smoothing);
+        float cutoff = behindSlab ? slabCutoff : muffled ? closedDoorCutoff : 22000f;
+        lowPass.cutoffFrequency = Mathf.Lerp(lowPass.cutoffFrequency, cutoff, smoothing);
+        if (beyondAdjacentFloor) return;
 
         Vector3 velocity = agent.velocity;
         velocity.y = 0f;
@@ -73,6 +93,15 @@ public sealed class ChuckFootsteps : MonoBehaviour
 
         source.pitch = Random.Range(0.94f, 1.06f) * (chasing ? 1.07f : 1f);
         source.PlayOneShot(clip, chasing ? 1f : 0.76f);
+    }
+
+    private bool CrossesSlab(Vector3 from, Vector3 to)
+    {
+        var ray = new Ray(from, to - from);
+        float distance = Vector3.Distance(from, to);
+        foreach (var slab in slabs)
+            if (slab != null && slab.Raycast(ray, out _, distance)) return true;
+        return false;
     }
 
     private bool HasClosedDoorBetween(Vector3 from, Vector3 to)
